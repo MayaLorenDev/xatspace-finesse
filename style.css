@@ -50,13 +50,10 @@ button svg {
 .stage {
   position: relative;
   display: grid;
-  align-items: center;
+  place-items: center;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 4.7rem max(1.25rem, 8vw) calc(var(--bottom-offset) + 3.65rem);
-}
-.stage:has(> .intro:not([hidden])) {
-  place-items: center;
+  padding-inline: max(1.25rem, 8vw);
   padding-block: max(4.7rem, calc(var(--bottom-offset) + 3.65rem), calc(3.25rem + env(safe-area-inset-top, 0px)));
 }
 .intro, .player { animation: reveal .55s ease both; }
@@ -232,13 +229,14 @@ button svg {
 .utility-button:hover, .utility-button[aria-pressed='true'] { background: #44232b; border-color: rgb(237 193 150 / .58); }
 
 @media (max-width: 42rem) {
-  .stage { place-items: end center; padding-inline: 1rem; padding-block-start: 4.3rem; }
+  .stage { padding-inline: 1rem; }
   .scenery::after {
     background: linear-gradient(0deg, rgb(15 8 12 / .96), rgb(15 8 12 / .67) 34%, rgb(19 9 12 / .16) 66%, rgb(19 9 12 / .12));
   }
   .intro { width: min(100%, 22rem); }
   .intro h1 { font-size: clamp(2.85rem, 11.6vw, 4.45rem); }
-  .player { width: min(100%, 20rem, max(13rem, 45svh)); }
+  /* Leave room for the deck and the fixed controls in short portrait viewports. */
+  .player { width: min(100%, 20rem, max(12rem, min(45svh, 100svh - 21.25rem))); min-width: 0; }
 }
 
 @media (max-height: 39rem) and (min-width: 43rem) {
