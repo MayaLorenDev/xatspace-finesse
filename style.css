@@ -42,7 +42,9 @@ button svg {
   isolation: isolate;
   background: #211315 url('assets/moto-noturna-poster.webp') center / cover no-repeat;
 }
-.scenery video { object-fit: cover; object-position: center; }
+.scenery video { object-fit: cover; object-position: center; opacity: 0; }
+.scenery video[data-active] { opacity: 1; }
+#nightclub-background { object-position: 46% center; }
 .scenery::after {
   content: '';
   z-index: 1;

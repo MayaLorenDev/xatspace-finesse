@@ -10,7 +10,7 @@
   const back = byId('back');
   const title = byId('track-title');
   const audio = byId('track-audio');
-  const background = byId('background');
+  const backgrounds = [...document.querySelectorAll('.scenery video')];
   const motion = byId('motion');
   const motionLabel = byId('motion-label');
   const play = byId('play');
@@ -25,6 +25,9 @@
   let trackRequest = 0;
   let backgroundRequest = 0;
   let backgroundPaused = reducedMotion.matches;
+  let visibleBackground = backgrounds[0];
+  let requestedBackground = visibleBackground;
+  const unavailableBackgrounds = new Set();
   let scrubbing = false;
   let previousVolume = 0.75;
 
@@ -150,18 +153,60 @@
     motion.setAttribute('aria-pressed', String(paused));
   }
 
-  async function setMotion(paused) {
-    const request = ++backgroundRequest;
-    updateMotion(paused);
-    if (paused) {
-      background.pause();
+  function nextBackground(after) {
+    const start = backgrounds.indexOf(after);
+    for (let step = 1; step <= backgrounds.length; step++) {
+      const video = backgrounds[(start + step) % backgrounds.length];
+      if (!unavailableBackgrounds.has(video)) return video;
+    }
+  }
+
+  function failBackground(video) {
+    if (unavailableBackgrounds.has(video)) return;
+    unavailableBackgrounds.add(video);
+    if (!backgroundPaused && video === requestedBackground) {
+      void startBackground(nextBackground(video));
+    }
+  }
+
+  async function startBackground(video) {
+    if (!video) {
+      setMotion(true);
       return;
     }
+    const request = ++backgroundRequest;
+    requestedBackground = video;
     try {
-      await background.play();
-    } catch {
-      if (request === backgroundRequest) updateMotion(true);
+      await video.play();
+    } catch (error) {
+      if (request !== backgroundRequest) return;
+      if (error.name === 'NotAllowedError') setMotion(true);
+      else failBackground(video);
+      return;
     }
+    if (request !== backgroundRequest) return;
+    if (visibleBackground !== video) {
+      visibleBackground.pause();
+      delete visibleBackground.dataset.active;
+      video.dataset.active = '';
+      visibleBackground = video;
+    }
+    const next = nextBackground(video);
+    if (next && next !== video) next.preload = 'auto';
+  }
+
+  function setMotion(paused) {
+    updateMotion(paused);
+    if (paused) {
+      ++backgroundRequest;
+      for (const video of backgrounds) video.pause();
+      return;
+    }
+    const finished = requestedBackground === visibleBackground && requestedBackground?.ended;
+    const video = finished || unavailableBackgrounds.has(requestedBackground)
+      ? nextBackground(requestedBackground)
+      : requestedBackground;
+    void startBackground(video);
   }
 
   function releaseSeek() {
@@ -224,14 +269,22 @@
     status.textContent = 'Não foi possível carregar a música. Tente de novo.';
   });
 
-  motion.addEventListener('click', () => { void setMotion(!backgroundPaused); });
-  reducedMotion.addEventListener('change', (event) => { void setMotion(event.matches); });
+  for (const video of backgrounds) {
+    video.muted = true;
+    video.addEventListener('ended', () => {
+      if (!backgroundPaused && video === requestedBackground && video.ended) {
+        void startBackground(nextBackground(video));
+      }
+    });
+    video.addEventListener('error', () => failBackground(video), true);
+  }
+  motion.addEventListener('click', () => setMotion(!backgroundPaused));
+  reducedMotion.addEventListener('change', (event) => setMotion(event.matches));
   window.addEventListener('pagehide', pauseTrack);
   audio.volume = volume.valueAsNumber;
-  background.muted = true;
   updateProgress();
   updateVolume();
   updatePlayback();
-  void setMotion(backgroundPaused);
+  setMotion(backgroundPaused);
   void loadProfilePhoto();
 })();
