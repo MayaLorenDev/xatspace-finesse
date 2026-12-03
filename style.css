@@ -92,10 +92,10 @@ button svg {
 .enter-button {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
+  justify-content: center;
+  min-width: 8rem;
   min-height: 3.15rem;
-  padding: .7rem 1rem .7rem 1.25rem;
+  padding: .7rem 1rem;
   border: 1px solid #e9bd95;
   border-radius: 4px;
   background: #ecc39b;
