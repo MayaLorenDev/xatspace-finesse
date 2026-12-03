@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#120a0d">
   <title>Bem-vindos ao meu mundo</title>
-  <link rel="stylesheet" href="style.css?v=5">
-  <script src="app.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="petals.js?v=1" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -19,9 +20,10 @@
   </svg>
 
   <div class="scenery" aria-hidden="true">
-    <video id="background" poster="assets/background-poster.webp" preload="metadata" muted loop playsinline>
-      <source src="assets/background.mp4" type="video/mp4">
+    <video id="background" poster="assets/moto-noturna-poster.webp" preload="metadata" muted loop playsinline>
+      <source src="assets/moto-noturna.mp4" type="video/mp4">
     </video>
+    <canvas id="petals"></canvas>
   </div>
 
   <main class="stage">

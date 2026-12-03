@@ -143,6 +143,7 @@
 
   function updateMotion(paused) {
     backgroundPaused = paused;
+    window.finessePetals?.setPaused(paused);
     const label = paused ? 'Animar fundo' : 'Pausar fundo';
     motionLabel.textContent = label;
     motion.setAttribute('aria-label', label);
