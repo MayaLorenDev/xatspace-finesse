@@ -3,6 +3,8 @@
 
   const byId = (id) => document.getElementById(id);
   const intro = byId('intro');
+  const profilePhoto = byId('profile-photo');
+  const profileName = 'Vahziinhaa';
   const player = byId('player');
   const enter = byId('enter');
   const back = byId('back');
@@ -25,6 +27,52 @@
   let backgroundPaused = reducedMotion.matches;
   let scrubbing = false;
   let previousVolume = 0.75;
+
+  function avatarUrls(value) {
+    if (typeof value !== 'number' && typeof value !== 'string') return [];
+    const setting = String(value).trim();
+    if (/^\d+$/.test(setting)) return [`https://xat.me/web_gear/chat/av/${setting}.png`];
+
+    return setting.split(/#(?=(?:https?:)?\/\/)/).flatMap((part) => {
+      if (!/^(?:https?:)?\/\//i.test(part)) return [];
+      try {
+        const url = new URL(part, 'https://xat.me');
+        if (url.protocol === 'http:') url.protocol = 'https:';
+        return url.protocol === 'https:' && !url.username && !url.password ? [url.href] : [];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  async function loadProfilePhoto() {
+    const endpoint = new URL('https://xat.me/web_gear/chat/profile2.php');
+    endpoint.search = new URLSearchParams({ n: profileName, cb: String(Date.now()) });
+
+    try {
+      const response = await fetch(endpoint, { cache: 'no-store', credentials: 'omit' });
+      if (!response.ok) return;
+      const media = (await response.json()).Err?.Media;
+      if (!media) return;
+
+      for (const source of new Set([...avatarUrls(media.avatar2), ...avatarUrls(media.avatar)])) {
+        const photo = new Image(152, 152);
+        photo.alt = `Foto de perfil de ${profileName} no xat`;
+        photo.referrerPolicy = 'no-referrer';
+        photo.src = source;
+        try {
+          await photo.decode();
+        } catch {
+          continue;
+        }
+        profilePhoto.replaceChildren(photo);
+        profilePhoto.hidden = false;
+        return;
+      }
+    } catch {
+      // Keep the opening and its button available if xat is unreachable.
+    }
+  }
 
   function formatTime(seconds) {
     const whole = Math.floor(seconds);
@@ -184,4 +232,5 @@
   updateVolume();
   updatePlayback();
   void setMotion(backgroundPaused);
+  void loadProfilePhoto();
 })();
