@@ -1,0 +1,187 @@
+(() => {
+  'use strict';
+
+  const byId = (id) => document.getElementById(id);
+  const intro = byId('intro');
+  const player = byId('player');
+  const enter = byId('enter');
+  const back = byId('back');
+  const title = byId('track-title');
+  const audio = byId('track-audio');
+  const background = byId('background');
+  const motion = byId('motion');
+  const motionLabel = byId('motion-label');
+  const play = byId('play');
+  const elapsed = byId('elapsed');
+  const duration = byId('duration');
+  const seek = byId('seek');
+  const mute = byId('mute');
+  const volume = byId('volume');
+  const status = byId('media-status');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let trackRequest = 0;
+  let backgroundRequest = 0;
+  let backgroundPaused = reducedMotion.matches;
+  let scrubbing = false;
+  let previousVolume = 0.75;
+
+  function formatTime(seconds) {
+    const whole = Math.floor(seconds);
+    const minutes = Math.floor(whole / 60);
+    return `${minutes}:${String(whole % 60).padStart(2, '0')}`;
+  }
+
+  function updateProgress(position = audio.currentTime) {
+    const total = Number.isFinite(audio.duration) && !audio.error ? audio.duration : 0;
+    const current = Math.max(0, Math.min(total, position));
+    const currentTime = formatTime(current);
+    const totalTime = formatTime(total);
+    seek.max = total || 1;
+    seek.disabled = total === 0;
+    seek.value = current;
+    seek.style.setProperty('--progress', `${total ? current / total * 100 : 0}%`);
+    seek.setAttribute('aria-valuetext', `${currentTime} de ${totalTime}`);
+    if (elapsed.textContent !== currentTime) elapsed.textContent = currentTime;
+    if (duration.textContent !== totalTime) duration.textContent = totalTime;
+  }
+
+  function updatePlayback() {
+    const playing = !audio.paused && !audio.ended && !audio.error;
+    play.dataset.playing = String(playing);
+    play.setAttribute('aria-label', playing ? 'Pausar' : 'Reproduzir');
+  }
+
+  function updateVolume() {
+    const level = audio.volume;
+    const silent = audio.muted || level === 0;
+    if (level > 0) previousVolume = level;
+    volume.value = level;
+    volume.style.setProperty('--progress', `${level * 100}%`);
+    mute.dataset.muted = String(silent);
+    mute.setAttribute('aria-pressed', String(silent));
+    mute.setAttribute('aria-label', silent ? 'Ativar som' : 'Silenciar');
+  }
+
+  function pauseTrack() {
+    ++trackRequest;
+    audio.pause();
+    updatePlayback();
+  }
+
+  function resetTrack() {
+    pauseTrack();
+    scrubbing = false;
+    audio.currentTime = 0;
+    updateProgress(0);
+    status.textContent = '';
+  }
+
+  async function startTrack() {
+    const request = ++trackRequest;
+    status.textContent = '';
+    if (audio.error) audio.load();
+    try {
+      await audio.play();
+      if (request === trackRequest) updatePlayback();
+    } catch (error) {
+      if (request !== trackRequest || error.name === 'AbortError') return;
+      updatePlayback();
+      status.textContent = error.name === 'NotAllowedError'
+        ? 'O navegador bloqueou o áudio. Toque em Reproduzir para tentar de novo.'
+        : 'Não foi possível tocar a música. Tente de novo.';
+    }
+  }
+
+  function updateMotion(paused) {
+    backgroundPaused = paused;
+    const label = paused ? 'Animar fundo' : 'Pausar fundo';
+    motionLabel.textContent = label;
+    motion.setAttribute('aria-label', label);
+    motion.setAttribute('aria-pressed', String(paused));
+  }
+
+  async function setMotion(paused) {
+    const request = ++backgroundRequest;
+    updateMotion(paused);
+    if (paused) {
+      background.pause();
+      return;
+    }
+    try {
+      await background.play();
+    } catch {
+      if (request === backgroundRequest) updateMotion(true);
+    }
+  }
+
+  function releaseSeek() {
+    scrubbing = false;
+    updateProgress();
+  }
+
+  enter.addEventListener('click', () => {
+    intro.hidden = true;
+    player.hidden = false;
+    back.hidden = false;
+    void startTrack();
+    title.focus({ preventScroll: true });
+  });
+  back.addEventListener('click', () => {
+    resetTrack();
+    player.hidden = true;
+    back.hidden = true;
+    intro.hidden = false;
+    enter.focus({ preventScroll: true });
+  });
+  play.addEventListener('click', () => {
+    if (audio.paused || audio.ended) void startTrack();
+    else pauseTrack();
+  });
+
+  seek.addEventListener('input', () => {
+    scrubbing = true;
+    updateProgress(seek.valueAsNumber);
+  });
+  seek.addEventListener('change', () => {
+    if (!seek.disabled) audio.currentTime = seek.valueAsNumber;
+    releaseSeek();
+  });
+  seek.addEventListener('blur', releaseSeek);
+  seek.addEventListener('pointercancel', releaseSeek);
+  volume.addEventListener('input', () => {
+    audio.volume = volume.valueAsNumber;
+    audio.muted = false;
+    updateVolume();
+  });
+  mute.addEventListener('click', () => {
+    if (audio.volume === 0) {
+      audio.volume = previousVolume;
+      audio.muted = false;
+    } else audio.muted = !audio.muted;
+    updateVolume();
+  });
+
+  for (const event of ['loadedmetadata', 'durationchange', 'timeupdate', 'emptied']) {
+    audio.addEventListener(event, () => { if (!scrubbing) updateProgress(); });
+  }
+  for (const event of ['play', 'pause', 'playing']) audio.addEventListener(event, updatePlayback);
+  audio.addEventListener('volumechange', updateVolume);
+  audio.addEventListener('ended', () => { if (audio.ended) resetTrack(); });
+  audio.addEventListener('error', () => {
+    if (!audio.error) return;
+    pauseTrack();
+    releaseSeek();
+    status.textContent = 'Não foi possível carregar a música. Tente de novo.';
+  });
+
+  motion.addEventListener('click', () => { void setMotion(!backgroundPaused); });
+  reducedMotion.addEventListener('change', (event) => { void setMotion(event.matches); });
+  window.addEventListener('pagehide', pauseTrack);
+  audio.volume = volume.valueAsNumber;
+  background.muted = true;
+  updateProgress();
+  updateVolume();
+  updatePlayback();
+  void setMotion(backgroundPaused);
+})();
