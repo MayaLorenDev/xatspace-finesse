@@ -55,6 +55,10 @@ button svg {
   min-height: 100svh;
   padding: 4.7rem max(1.25rem, 8vw) calc(var(--bottom-offset) + 3.65rem);
 }
+.stage:has(> .intro:not([hidden])) {
+  place-items: center;
+  padding-block: max(4.7rem, calc(var(--bottom-offset) + 3.65rem), calc(3.25rem + env(safe-area-inset-top, 0px)));
+}
 .intro, .player { animation: reveal .55s ease both; }
 @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
 .intro {
@@ -232,7 +236,7 @@ button svg {
   .scenery::after {
     background: linear-gradient(0deg, rgb(15 8 12 / .96), rgb(15 8 12 / .67) 34%, rgb(19 9 12 / .16) 66%, rgb(19 9 12 / .12));
   }
-  .intro { width: min(100%, 22rem); padding-bottom: clamp(.6rem, 3.5vh, 2rem); }
+  .intro { width: min(100%, 22rem); }
   .intro h1 { font-size: clamp(2.85rem, 11.6vw, 4.45rem); }
   .player { width: min(100%, 20rem, max(13rem, 45svh)); }
 }
