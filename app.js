@@ -11,6 +11,7 @@
   const title = byId('track-title');
   const audio = byId('track-audio');
   const backgrounds = [...document.querySelectorAll('.scenery video')];
+  const nightclubBackground = byId('nightclub-background');
   const motion = byId('motion');
   const motionLabel = byId('motion-label');
   const play = byId('play');
@@ -153,6 +154,10 @@
     motion.setAttribute('aria-pressed', String(paused));
   }
 
+  function backgroundFade() {
+    return nightclubBackground?.getAnimations?.().find((animation) => animation.transitionProperty === 'opacity');
+  }
+
   function nextBackground(after) {
     const start = backgrounds.indexOf(after);
     for (let step = 1; step <= backgrounds.length; step++) {
@@ -185,6 +190,8 @@
       return;
     }
     if (request !== backgroundRequest) return;
+    const fade = backgroundFade();
+    if (fade?.playState === 'paused') fade.play();
     if (visibleBackground !== video) {
       visibleBackground.pause();
       delete visibleBackground.dataset.active;
@@ -200,6 +207,7 @@
     if (paused) {
       ++backgroundRequest;
       for (const video of backgrounds) video.pause();
+      backgroundFade()?.pause();
       return;
     }
     const finished = requestedBackground === visibleBackground && requestedBackground?.ended;

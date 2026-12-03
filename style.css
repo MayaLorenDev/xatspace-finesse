@@ -42,9 +42,14 @@ button svg {
   isolation: isolate;
   background: #211315 url('assets/moto-noturna-poster.webp') center / cover no-repeat;
 }
-.scenery video { object-fit: cover; object-position: center; opacity: 0; }
-.scenery video[data-active] { opacity: 1; }
-#nightclub-background { object-position: 46% center; }
+.scenery video { object-fit: cover; object-position: center; }
+/* The motorcycle stays underneath so both fades blend over a solid frame. */
+#nightclub-background {
+  object-position: 46% center;
+  opacity: 0;
+  transition: opacity .85s ease-in-out;
+}
+#nightclub-background[data-active] { opacity: 1; }
 .scenery::after {
   content: '';
   z-index: 1;
@@ -249,4 +254,7 @@ button svg {
   .cover { height: 100%; }
 }
 
-@media (prefers-reduced-motion: reduce) { .intro, .player { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .intro, .player { animation: none; }
+  #nightclub-background { transition: none; }
+}
